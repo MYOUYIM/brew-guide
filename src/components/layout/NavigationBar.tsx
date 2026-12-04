@@ -478,3 +478,200 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
     // 如果 ref 为空（初始化），尝试设置一个默认值
     else if (!lastUnpinnedViewRef.current) {
       lastUnpinnedVi
+    }
+
+    // 检查记录的视图是否变得无效（被固定或被禁用）
+    // 这在 settings 异步加载完成后特别重要
+    if (
+      lastUnpinnedViewRef.current &&
+      (typedPinnedViews.includes(lastUnpinnedViewRef.current) ||
+        coffeeBeanViews[lastUnpinnedViewRef.current] === false)
+    ) {
+      lastUnpinnedViewRef.current = getFirstAvailableView();
+    }
+  }, [
+    currentBeanView,
+    typedPinnedViews,
+    coffeeBeanViews,
+    getFirstAvailableView,
+  ]);
+
+  const navItemStyle = {
+    opacity: !(canGoBack() && onBackClick) ? 1 : 0,
+    pointerEvents: !(canGoBack() && onBackClick) ? 'auto' : 'none',
+    visibility: !(canGoBack() && onBackClick) ? 'visible' : 'hidden',
+  } as const;
+
+  const handlePinnedViewClick = (view: ViewOption) => {
+    if (activeMainTab !== '咖啡豆') {
+      handleMainTabClick('咖啡豆');
+    }
+    onBeanViewChange?.(view);
+
+    if (settings.hapticFeedback) {
+      hapticsUtils.light();
+    }
+  };
+
+  // 处理抽屉开关
+  const handleToggleManagementDrawer = () => {
+    onToggleEquipmentManagement?.();
+  };
+
+  // 获取当前视图的显示名称
+  const getCurrentViewLabel = () => {
+    const labels = settings.simplifiedViewLabels
+      ? SIMPLIFIED_VIEW_LABELS
+      : VIEW_LABELS;
+
+    // 如果当前视图被固定，显示最后一次选中的非固定视图
+    if (isCurrentViewPinned) {
+      return lastUnpinnedViewRef.current
+        ? labels[lastUnpinnedViewRef.current]
+        : labels[getFirstAvailableView()];
+    }
+
+    // 检查 currentBeanView 是否有效（未被固定且启用）
+    const isCurrentValid =
+      currentBeanView &&
+      !typedPinnedViews.includes(currentBeanView) &&
+      coffeeBeanViews[currentBeanView] !== false;
+
+    if (isCurrentValid) {
+      return labels[currentBeanView];
+    } else {
+      // 如果当前视图无效，显示第一个可用视图的名称
+      // 注意：这里只是显示上的修正，实际状态切换由 useEffect 处理
+      // 这样可以解决视觉上的延迟
+      const fallbackView = getFirstAvailableView();
+      return labels[fallbackView];
+    }
+  };
+
+  // 处理咖啡豆按钮点击
+  const handleBeanTabClick = () => {
+    // 只剩两个可用视图时，点击直接切换视图，不弹出下拉
+    if (
+      activeMainTab === '咖啡豆' &&
+      !isCurrentViewPinned &&
+      availableViewsCount === 2
+    ) {
+      // 找到另一个可用视图
+      const enabledViews = COFFEE_BEAN_VIEW_ORDER.filter(
+        v => !typedPinnedViews.includes(v) && coffeeBeanViews[v] !== false
+      );
+      if (enabledViews.length === 2 && currentBeanView) {
+        const nextView = enabledViews.find(v => v !== currentBeanView);
+        if (nextView && nextView !== currentBeanView) {
+          onBeanViewChange?.(nextView);
+        }
+      }
+      return;
+    }
+    // 其余情况保持原有逻辑
+    if (activeMainTab === '咖啡豆' && !isCurrentViewPinned) {
+      if (availableViewsCount > 1) {
+        onToggleViewDropdown?.();
+      }
+    } else {
+      handleMainTabClick('咖啡豆');
+      if (isCurrentViewPinned) {
+        const targetView =
+          lastUnpinnedViewRef.current || getFirstAvailableView();
+        onBeanViewChange?.(targetView);
+      }
+    }
+  };
+
+  const handleTitleClick = () => {
+    if (settings.hapticFeedback) {
+      hapticsUtils.light();
+    }
+
+    if (canGoBack() && onBackClick) {
+      // 🎯 修复：直接调用 onBackClick，让它内部处理历史栈逻辑
+      // onBackClick 会检查 window.history.state?.brewingStep 并决定是否调用 history.back()
+      onBackClick();
+    } else {
+      onTitleDoubleClick();
+    }
+  };
+
+  const shouldHideHeader =
+    activeBrewingStep === 'brewing' && isTimerRunning && !showComplete;
+
+  const handleMainTabClick = (tab: MainTabType) => {
+    if (activeMainTab === tab) return;
+
+    if (settings.hapticFeedback) {
+      hapticsUtils.light();
+    }
+
+    // 保存主标签页选择到缓存
+    saveMainTabPreference(tab);
+
+    setActiveMainTab(tab);
+    if (tab === '笔记') {
+      setShowHistory(true);
+    } else if (activeMainTab === '笔记') {
+      setShowHistory(false);
+    }
+  };
+
+  // 标签顺序必须和下面 JSX 的渲染顺序一致
+  const tabIds = [
+    ...(visibleTabs.brewing ? ['冲煮'] : []),
+    ...(showCoffeeBeanMainTab ? ['bean-view-selector'] : []),
+    ...typedPinnedViews,
+    ...(visibleTabs.notes ? ['笔记'] : []),
+  ];
+
+  // 滑动切换复用现有点击处理（含触感、缓存、笔记页联动），不另写一套
+  const selectTabById = (id: string) => {
+    if (id === '冲煮' || id === '笔记') handleMainTabClick(id);
+    else if (id === 'bean-view-selector') handleBeanTabClick();
+    else handlePinnedViewClick(id as ViewOption);
+  };
+
+  const glassPill = useGlassTabPill({
+    containerRef: scrollContainerRef,
+    activeId: getSelectedTabId(),
+    tabIds,
+    onSelect: selectTabById,
+    enabled:
+      glass &&
+      tabIds.length > 1 &&
+      !showAlternativeHeader &&
+      !(canGoBack() && onBackClick),
+  });
+
+  const shouldShowContent =
+    activeMainTab === '冲煮' &&
+    (!isTimerRunning || showComplete || activeBrewingStep === 'notes');
+  const showParams =
+    (activeBrewingStep === 'brewing' || activeBrewingStep === 'notes') &&
+    selectedMethod;
+  const noteParams = selectedMethod ? getBrewingNoteParams(selectedMethod) : {};
+  const fields: {
+    key: BrewingParameter;
+    value: string;
+    unit: string;
+    prefix?: string;
+  }[] =
+    selectedMethod && isEspressoMethod(selectedMethod)
+      ? [
+          {
+            key: 'coffee',
+            value: (noteParams.coffee || '').replace('g', ''),
+            unit: 'g',
+          },
+          { key: 'grindSize', value: noteParams.grindSize || '', unit: '' },
+          {
+            key: 'time',
+            value: String(noteParams.extractionTime ?? ''),
+            unit: 's',
+          },
+          {
+            key: 'water',
+            value: (noteParams.liquidWeight || '').replace('g', ''),
+            unit: 'g',
