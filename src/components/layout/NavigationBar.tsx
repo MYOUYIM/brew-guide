@@ -675,3 +675,141 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
             key: 'water',
             value: (noteParams.liquidWeight || '').replace('g', ''),
             unit: 'g',
+          },
+        ]
+      : [
+          {
+            key: 'coffee',
+            value: (noteParams.coffee || '').replace('g', ''),
+            unit: 'g',
+          },
+          {
+            key: 'ratio',
+            value: (noteParams.ratio || '').replace('1:', ''),
+            unit: '',
+            prefix: '1:',
+          },
+          { key: 'grindSize', value: noteParams.grindSize || '', unit: '' },
+          ...(noteParams.temp
+            ? [
+                {
+                  key: 'temp' as const,
+                  value: noteParams.temp.replace('°C', ''),
+                  unit: '°C',
+                },
+              ]
+            : []),
+        ];
+  const isNoCoffeeBeanMode =
+    !hasCoffeeBeans || settings.showCoffeeBeanSelectionStep === false;
+  const desktopContentTopSpacingClass =
+    showDesktopTopTabs && isNoCoffeeBeanMode ? 'md:mt-6' : 'md:mt-0';
+  const shouldOffsetDesktopEquipmentFromBackHeader =
+    isDesktopBackLayout && activeBrewingStep === 'method';
+  const desktopEquipmentTopSpacingClass =
+    shouldOffsetDesktopEquipmentFromBackHeader
+      ? 'md:mt-2'
+      : showDesktopTopTabs && isNoCoffeeBeanMode
+        ? 'md:mt-7'
+        : 'md:mt-0';
+
+  // 获取器具名称
+  const getSelectedEquipmentName = () => {
+    if (!selectedEquipment) return null;
+    return getEquipmentName(selectedEquipment, equipmentList, customEquipments);
+  };
+
+  const [isPwaBannerVisible, setIsPwaBannerVisible] = useState(false);
+
+  useEffect(() => {
+    setIsPwaBannerVisible(getPwaBannerVisible());
+    const handleBanner = (event: Event) => {
+      const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
+      if (typeof detail?.visible === 'boolean') {
+        setIsPwaBannerVisible(detail.visible);
+      }
+    };
+    window.addEventListener('pwa-install-banner', handleBanner);
+    return () => {
+      window.removeEventListener('pwa-install-banner', handleBanner);
+    };
+  }, []);
+
+  return (
+    <div
+      className={`${isPwaBannerVisible ? 'pt-6' : 'pt-safe-top'} sticky top-0 border-b transition-colors duration-300 ease-in-out md:relative md:flex md:h-full md:shrink-0 md:flex-col md:overflow-y-auto md:border-b-0 ${showDesktopBorder ? 'md:border-r' : ''} ${
+        activeBrewingStep === 'brewing' || activeBrewingStep === 'notes'
+          ? 'border-transparent md:border-neutral-200/50 dark:md:border-neutral-800/50'
+          : 'border-neutral-200/50 dark:border-neutral-800/50'
+      }`}
+      style={{
+        width: isDesktopLayout && width ? `${width}px` : '100%',
+      }}
+    >
+      {/* 修改：创建一个固定高度的容器，用于包含默认头部和替代头部 */}
+      {/* 移动端固定头部占位，桌面端使用常规流式布局 */}
+      <div className="relative min-h-7.5 w-full md:static md:min-h-0">
+        {/* 直接替换头部，不保留已退出页面的内容 */}
+        <React.Fragment>
+          {showAlternativeHeader ? (
+            // 替代头部 - 移动端绝对定位，桌面端相对定位
+            <div
+              key="alternative-header"
+              className="absolute top-0 right-0 left-0 w-full px-6 md:relative md:inset-auto"
+            >
+              {alternativeHeader}
+            </div>
+          ) : (
+            // 默认头部 - 移动端绝对定位，桌面端相对定位
+            <div
+              key="default-header"
+              className="absolute top-0 right-0 left-0 w-full px-6 md:relative md:inset-auto"
+              style={{
+                opacity: shouldHideHeader ? 0 : 1,
+                pointerEvents: shouldHideHeader ? 'none' : 'auto',
+                transition: animateNavigation
+                  ? 'opacity 160ms cubic-bezier(0.23, 1, 0.32, 1)'
+                  : 'none',
+              }}
+            >
+              <div className="flex items-start justify-between md:block">
+                <div
+                  className="flex shrink-0 items-start md:w-full md:items-center md:justify-between"
+                  onMouseEnter={() => setIsSidebarControlVisible(true)}
+                  onMouseLeave={() => setIsSidebarControlVisible(false)}
+                  onTouchStart={() => setIsSidebarControlVisible(true)}
+                  onFocus={() => setIsSidebarControlVisible(true)}
+                  onBlur={event => {
+                    if (
+                      !event.currentTarget.contains(
+                        event.relatedTarget as Node | null
+                      )
+                    ) {
+                      setIsSidebarControlVisible(false);
+                    }
+                  }}
+                >
+                  {/* 设置入口按钮图标 - 扩大触碰区域 */}
+                  <NavigationSettingsButton
+                    placement="sidebar"
+                    title={
+                      canGoBack() && onBackClick
+                        ? '返回'
+                        : isSyncing
+                          ? '正在同步，点击打开设置'
+                          : '设置'
+                    }
+                    ariaLabel={canGoBack() && onBackClick ? '返回' : '设置'}
+                    ariaBusy={isSyncing}
+                    className={glass ? 'translate-y-1.5 md:translate-y-0' : ''}
+                    onClick={handleTitleClick}
+                  >
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.div
+                        key={isSyncing ? 'spinner' : 'icon'}
+                        initial={
+                          animateNavigation
+                            ? { opacity: 0, scale: 0.5, filter: 'blur(4px)' }
+                            : false
+                        }
+                        animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
