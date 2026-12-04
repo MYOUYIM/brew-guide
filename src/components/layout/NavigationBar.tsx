@@ -230,3 +230,251 @@ interface NavigationBarProps {
   width?: number;
   isResizing?: boolean;
   isDesktopLayout?: boolean
+sidebarCollapseControl?: React.ReactNode;
+  sidebarControlVisibility?: 'reveal' | 'always';
+  showDesktopBorder?: boolean;
+}
+
+// 意式咖啡相关工具函数 - 优化为更简洁的实现
+// const espressoUtils = {
+//     isEspresso: (method: { params?: { stages?: Array<{ pourType?: string; [key: string]: unknown }> } } | null) =>
+//         method?.params?.stages?.some((stage) =>
+//             ['extraction', 'beverage'].includes(stage.pourType || '')) || false,
+
+//     getExtractionTime: (method: { params?: { stages?: Array<{ pourType?: string; time?: number; [key: string]: unknown }> } } | null) =>
+//         method?.params?.stages?.find((stage) => stage.pourType === 'extraction')?.time || 0,
+
+//     formatTime: (seconds: number) => `${seconds}`
+// }
+
+// 导航相关常量和工具
+const NAVIGABLE_STEPS: Record<BrewingStep, BrewingStep | null> = {
+  brewing: 'method',
+  method: 'coffeeBean',
+  coffeeBean: null,
+  notes: 'brewing',
+};
+
+// 自定义Hook：处理导航逻辑
+const useNavigation = (
+  activeBrewingStep: BrewingStep,
+  activeMainTab: MainTabType,
+  hasCoffeeBeans?: boolean,
+  showCoffeeBeanSelectionStep?: boolean
+) => {
+  const canGoBack = useCallback((): boolean => {
+    // 如果当前在笔记页面，不显示返回按钮
+    if (activeMainTab === '笔记') return false;
+
+    // 如果当前在咖啡豆页面，不显示返回按钮
+    if (activeMainTab === '咖啡豆') return false;
+
+    // 只有在冲煮页面才考虑返回逻辑
+    if (activeMainTab !== '冲煮') return false;
+
+    // 咖啡豆步骤是第一步，不显示返回按钮
+    if (activeBrewingStep === 'coffeeBean') return false;
+
+    // 根据设置决定是否显示咖啡豆选择步骤
+    const showBeanStep = showCoffeeBeanSelectionStep !== false;
+
+    // 如果在方案步骤但没有咖啡豆或设置关闭，也是第一步，不显示返回按钮
+    if (activeBrewingStep === 'method' && (!hasCoffeeBeans || !showBeanStep))
+      return false;
+
+    // 其他步骤检查是否有上一步
+    return NAVIGABLE_STEPS[activeBrewingStep] !== null;
+  }, [
+    activeBrewingStep,
+    activeMainTab,
+    hasCoffeeBeans,
+    showCoffeeBeanSelectionStep,
+  ]);
+
+  return { canGoBack };
+};
+
+const NavigationBar: React.FC<NavigationBarProps> = ({
+  activeMainTab,
+  setActiveMainTab,
+  activeBrewingStep,
+  isTimerRunning,
+  showComplete,
+  selectedEquipment,
+  selectedMethod,
+  handleParamChange,
+  setShowHistory,
+  onTitleDoubleClick,
+  settings,
+  hasCoffeeBeans,
+  alternativeHeader,
+  showAlternativeHeader = false,
+  currentBeanView,
+  showViewDropdown,
+  onToggleViewDropdown,
+  onBeanViewChange,
+  customEquipments = [],
+  onEquipmentSelect,
+  onAddEquipment: _onAddEquipment,
+  onEditEquipment: _onEditEquipment,
+  onDeleteEquipment: _onDeleteEquipment,
+  onShareEquipment: _onShareEquipment,
+  onToggleEquipmentManagement,
+  onBackClick,
+  width,
+  isResizing,
+  isDesktopLayout = false,
+  sidebarCollapseControl,
+  sidebarControlVisibility: _sidebarControlVisibility = 'reveal',
+  showDesktopBorder = true,
+}) => {
+  const reduceMotion = useReducedMotion();
+  const animateNavigation = !isDesktopLayout && !reduceMotion;
+  const glass = !isDesktopLayout;
+  const { canGoBack } = useNavigation(
+    activeBrewingStep,
+    activeMainTab,
+    hasCoffeeBeans,
+    settings.showCoffeeBeanSelectionStep
+  );
+
+  const isSyncing = useSyncStatusStore(selectIsSyncing);
+
+  const isDesktopBackLayout = Boolean(canGoBack() && onBackClick);
+  const showDesktopTopTabs = !isDesktopBackLayout;
+  const [isSidebarControlVisible, setIsSidebarControlVisible] = useState(false);
+  const showSidebarCollapseControl =
+    isDesktopLayout && Boolean(sidebarCollapseControl);
+
+  const derivedNavigation = deriveNavigationSettings(
+    settings.navigationSettings
+  );
+  const { visibleTabs, coffeeBeanViews, showCoffeeBeanMainTab } =
+    derivedNavigation;
+  const typedPinnedViews = derivedNavigation.pinnedViews;
+  const availableViewsCount = derivedNavigation.enabledUnpinnedViews.length;
+
+  // 判断当前视图是否被固定
+  const isCurrentViewPinned =
+    currentBeanView && typedPinnedViews.includes(currentBeanView);
+
+  // 计算当前选中的 tab 标识（用于滚动定位）
+  const getSelectedTabId = useCallback(() => {
+    if (activeMainTab === '咖啡豆') {
+      if (isCurrentViewPinned && currentBeanView) {
+        return currentBeanView;
+      }
+      return 'bean-view-selector';
+    }
+    return activeMainTab;
+  }, [activeMainTab, currentBeanView, isCurrentViewPinned]);
+
+  // 计算 tab 数量
+  const tabCount =
+    (visibleTabs.brewing ? 1 : 0) +
+    (showCoffeeBeanMainTab ? 1 : 0) +
+    typedPinnedViews.length +
+    (visibleTabs.notes ? 1 : 0);
+
+  // 可滚动导航栏
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // 使用现有的滚动 hooks
+  useScrollToSelected({
+    selectedItem: getSelectedTabId(),
+    containerRef: scrollContainerRef,
+    itemCount: tabCount,
+  });
+
+  const { showLeftBorder, showRightBorder } = useScrollBorder({
+    containerRef: scrollContainerRef,
+    itemCount: tabCount,
+  });
+
+  // 获取第一个未被固定且允许显示的视图作为默认视图
+  const getFirstAvailableView = useCallback(() => {
+    const availableView = COFFEE_BEAN_VIEW_ORDER.find(view => {
+      // 必须未被固定
+      if (typedPinnedViews.includes(view)) return false;
+      // 必须允许显示 (默认为 true)
+      return coffeeBeanViews[view] !== false;
+    });
+    // 如果没有可用的，回退到库存视图
+    return availableView || VIEW_OPTIONS.INVENTORY;
+  }, [typedPinnedViews, coffeeBeanViews]);
+
+  // 自动纠正当前视图：如果当前视图既未被固定，又被禁用，则切换到第一个可用视图
+  useEffect(() => {
+    // 1. 如果没有当前视图，但有可用视图，立即选择一个
+    if (!currentBeanView && availableViewsCount > 0) {
+      const nextView = getFirstAvailableView();
+      onBeanViewChange?.(nextView);
+      return;
+    }
+
+    if (!currentBeanView) return;
+
+    const isPinned = typedPinnedViews.includes(currentBeanView);
+    const isEnabled = coffeeBeanViews[currentBeanView] !== false;
+
+    // 2. 如果当前视图既没被固定，也没被启用显示，且还有其他可用视图
+    if (!isPinned && !isEnabled && availableViewsCount > 0) {
+      const nextView = getFirstAvailableView();
+      if (nextView !== currentBeanView) {
+        onBeanViewChange?.(nextView);
+      }
+    }
+  }, [
+    currentBeanView,
+    typedPinnedViews,
+    coffeeBeanViews,
+    availableViewsCount,
+    getFirstAvailableView,
+    onBeanViewChange,
+  ]);
+
+  // 处理当所有非固定视图都被禁用时，如果当前处于咖啡豆主标签页，需要跳转
+  useEffect(() => {
+    if (
+      activeMainTab === '咖啡豆' &&
+      !isCurrentViewPinned &&
+      availableViewsCount === 0
+    ) {
+      // 优先跳转到第一个固定的视图
+      if (typedPinnedViews.length > 0) {
+        onBeanViewChange?.(typedPinnedViews[0]);
+      } else {
+        // 如果没有固定视图，跳转到其他可见的主标签页
+        if (visibleTabs.brewing) {
+          setActiveMainTab('冲煮');
+        } else if (visibleTabs.notes) {
+          setActiveMainTab('笔记');
+        }
+      }
+    }
+  }, [
+    activeMainTab,
+    isCurrentViewPinned,
+    availableViewsCount,
+    typedPinnedViews,
+    visibleTabs,
+    setActiveMainTab,
+    onBeanViewChange,
+  ]);
+
+  // 记录最后一次选中的非固定视图
+  const lastUnpinnedViewRef = useRef<ViewOption | null>(null);
+
+  // 初始化或更新 lastUnpinnedViewRef
+  useEffect(() => {
+    // 如果当前视图未被固定且启用，更新记录
+    if (
+      currentBeanView &&
+      !typedPinnedViews.includes(currentBeanView) &&
+      coffeeBeanViews[currentBeanView] !== false
+    ) {
+      lastUnpinnedViewRef.current = currentBeanView;
+    }
+    // 如果 ref 为空（初始化），尝试设置一个默认值
+    else if (!lastUnpinnedViewRef.current) {
+      lastUnpinnedVi
