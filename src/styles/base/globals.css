@@ -990,27 +990,7 @@ body[data-scroll-locked] {
   pointer-events: none;
   background: var(--edge-top-background, var(--background));
 }
-/* ============ 放进 src/styles/base/globals.css ============ */
-
-/* ① 在现有 :root { ... } 块的末尾（--sidebar-ring 之后）加： */
-  /* 玻璃质感：明暗两套跟随现有 .dark，换主题时改这里 */
-  --glass: rgba(118, 118, 128, 0.12);
-  --glass-solid: #f5f5f5; /* 不支持模糊/开启减少透明度时的实色兜底 */
-  --glass-active: rgba(255, 255, 255, 0.95);
-  --glass-highlight: rgba(255, 255, 255, 0.7); /* 顶部边缘高光 */
-  --glass-border: rgba(0, 0, 0, 0.04);
-  --glass-shadow: rgba(0, 0, 0, 0.12);
-  --glass-blur: 16px;
-
-/* ② 在现有 .dark { ... } 块的末尾（--sidebar-ring 之后）加： */
-  --glass: rgba(118, 118, 128, 0.24);
-  --glass-solid: #262626;
-  --glass-active: rgba(255, 255, 255, 0.16);
-  --glass-highlight: rgba(255, 255, 255, 0.22);
-  --glass-border: rgba(255, 255, 255, 0.06);
-  --glass-shadow: rgba(0, 0, 0, 0.4);
-
-/* ③ 整段加到文件任意位置（建议放在 .browser-edge-top 之前）： */
+/* 玻璃胶囊样式：整段原样贴到 globals.css 文件末尾（先把之前贴错的那一整段删掉） */
 .glass-surface {
   position: relative;
   isolation: isolate;
