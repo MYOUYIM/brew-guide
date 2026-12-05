@@ -813,3 +813,151 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
                             : false
                         }
                         animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                        exit={{
+                          opacity: 0,
+                          scale: animateNavigation ? 0.5 : 1,
+                          filter: animateNavigation ? 'blur(4px)' : 'blur(0px)',
+                        }}
+                        transition={{
+                          duration: animateNavigation ? 0.3 : 0,
+                          ease: [0.23, 1, 0.32, 1],
+                        }}
+                        className="absolute inset-0 flex items-center justify-center"
+                      >
+                        {isSyncing ? (
+                          reduceMotion ? (
+                            <RefreshCw
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <LoadingSpinner className="h-3.5 w-3.5" />
+                          )
+                        ) : canGoBack() && onBackClick ? (
+                          <ArrowLeft className="h-4 w-4" />
+                        ) : (
+                          <Equal className="h-4 w-4" />
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                  </NavigationSettingsButton>
+
+                  {showSidebarCollapseControl && isSidebarControlVisible && (
+                    <div className="-mt-3 -mr-3 hidden h-10 w-10 shrink-0 items-center justify-center md:flex">
+                      {sidebarCollapseControl}
+                    </div>
+                  )}
+                </div>
+
+                {/* 主导航按钮 - 移动端可滚动，桌面端垂直排列 */}
+                {/* 桌面端：当显示返回按钮时（进入方案后），完全隐藏导航 tab 容器 */}
+                <div
+                  className={`relative flex min-w-0 flex-1 items-center md:mt-2 md:min-w-0 md:flex-none md:flex-col md:items-start ${
+                    isDesktopBackLayout ? 'md:hidden' : ''
+                  }`}
+                  style={navItemStyle}
+                >
+                  {/* 左侧渐变阴影 - 仅移动端 */}
+                  <div
+                    className={`pointer-events-none absolute top-0 bottom-0 left-0 z-10 w-6 transition-opacity duration-200 md:hidden ${
+                      showLeftBorder && !glass ? 'opacity-100' : 'opacity-0'
+                    }`}
+                    style={{
+                      background:
+                        'linear-gradient(to right, var(--background), transparent)',
+                    }}
+                  />
+
+                  {/* 可滚动容器 - 仅移动端滚动，默认右对齐 */}
+                  <div
+                    ref={scrollContainerRef}
+                    {...glassPill.containerProps}
+                    className={`scrollbar-hide ml-auto flex items-center overflow-x-auto md:ml-0 md:flex-col md:items-start md:space-y-4 md:space-x-0 md:overflow-visible ${
+                      glass
+                        ? 'glass-surface h-7 rounded-full px-1 py-0.5'
+                        : 'space-x-6'
+                    }`}
+                    style={{
+                      ...glassPill.containerProps.style,
+                      scrollbarWidth: 'none',
+                      msOverflowStyle: 'none',
+                    }}
+                  >
+                    {glass && glassPill.indicator}
+                    {visibleTabs.brewing && (
+                      <div className="shrink-0">
+                        <TabButton
+                          isActive={activeMainTab === '冲煮'}
+                          onClick={() => handleMainTabClick('冲煮')}
+                          dataTab="冲煮"
+                          glass={glass}
+                        >
+                          冲煮
+                        </TabButton>
+                      </div>
+                    )}
+
+                    {showCoffeeBeanMainTab && (
+                      <div className="relative shrink-0">
+                        {/* 咖啡豆按钮 - 带下拉菜单 */}
+                        <button
+                          type="button"
+                          ref={el => {
+                            // 将按钮引用传递给父组件
+                            if (el && typeof window !== 'undefined') {
+                              (
+                                window as Window & {
+                                  beanButtonRef?: HTMLElement;
+                                }
+                              ).beanButtonRef = el;
+                            }
+                          }}
+                          onClick={handleBeanTabClick}
+                          aria-current={
+                            activeMainTab === '咖啡豆' && !isCurrentViewPinned
+                              ? 'page'
+                              : undefined
+                          }
+                          aria-label="切换咖啡豆视图"
+                          aria-expanded={
+                            availableViewsCount > 2
+                              ? showViewDropdown
+                              : undefined
+                          }
+                          aria-controls={
+                            availableViewsCount > 2
+                              ? 'bean-view-options'
+                              : undefined
+                          }
+                          className={
+                            glass
+                              ? GLASS_TAB_CLASS
+                              : 'flex cursor-pointer items-center rounded-sm pb-3 text-xs font-medium tracking-widest whitespace-nowrap transition-opacity duration-100 outline-none focus-visible:ring-2 focus-visible:ring-neutral-400/50 focus-visible:ring-offset-4 focus-visible:ring-offset-neutral-50 md:pb-0 dark:focus-visible:ring-neutral-500/60 dark:focus-visible:ring-offset-neutral-900'
+                          }
+                          style={{
+                            opacity:
+                              showViewDropdown &&
+                              activeMainTab === '咖啡豆' &&
+                              !isCurrentViewPinned
+                                ? 0
+                                : 1,
+                            pointerEvents:
+                              showViewDropdown &&
+                              activeMainTab === '咖啡豆' &&
+                              !isCurrentViewPinned
+                                ? 'none'
+                                : 'auto',
+                            ...(showViewDropdown &&
+                            activeMainTab === '咖啡豆' &&
+                            !isCurrentViewPinned
+                              ? { visibility: 'hidden' as const }
+                              : {}),
+                          }}
+                          data-tab="bean-view-selector"
+                        >
+                          <span
+                            className={`relative inline-block ${
+                              activeMainTab === '咖啡豆' && !isCurrentViewPinned
+                                ? 'text-neutral-800 dark:text-neutral-100'
+                                : 'text-neutral-500 dark:text-neutral-400'
+                        
