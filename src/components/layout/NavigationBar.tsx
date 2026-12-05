@@ -229,7 +229,7 @@ interface NavigationBarProps {
   // 大屏幕宽度调整相关 props
   width?: number;
   isResizing?: boolean;
-    isDesktopLayout?: boolean;
+  isDesktopLayout?: boolean;
   sidebarCollapseControl?: React.ReactNode;
   sidebarControlVisibility?: 'reveal' | 'always';
   showDesktopBorder?: boolean;
@@ -407,7 +407,7 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
   useEffect(() => {
     // 1. 如果没有当前视图，但有可用视图，立即选择一个
     if (!currentBeanView && availableViewsCount > 0) {
-      lastUnpinnedViewRef.current = getFirstAvailableView();
+      const nextView = getFirstAvailableView();
       onBeanViewChange?.(nextView);
       return;
     }
@@ -477,7 +477,7 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
     }
     // 如果 ref 为空（初始化），尝试设置一个默认值
     else if (!lastUnpinnedViewRef.current) {
-      lastUnpinnedVi
+      lastUnpinnedViewRef.current = getFirstAvailableView();
     }
 
     // 检查记录的视图是否变得无效（被固定或被禁用）
