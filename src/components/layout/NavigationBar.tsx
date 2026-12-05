@@ -960,16 +960,6 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
                               activeMainTab === '咖啡豆' && !isCurrentViewPinned
                                 ? 'text-neutral-800 dark:text-neutral-100'
                                 : 'text-neutral-500 dark:text-neutral-400'
-                              ? { visibility: 'hidden' as const }
-                              : {}),
-                          }}
-                          data-tab="bean-view-selector"
-                        >
-                          <span
-                            className={`relative inline-block ${
-                              activeMainTab === '咖啡豆' && !isCurrentViewPinned
-                                ? 'text-neutral-800 dark:text-neutral-100'
-                                : 'text-neutral-500 dark:text-neutral-400'
                             }`}
                           >
                             {getCurrentViewLabel()}
