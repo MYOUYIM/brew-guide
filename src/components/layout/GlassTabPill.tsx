@@ -230,4 +230,51 @@ export function useGlassTabPill({
         placeAt(current, true); // 没过线：跟手回位
         return;
       }
-      lates
+      latest.current.onSelect(targetId);
+      // 父级没有真的切换时兜底回位
+      requestAnimationFrame(() => {
+        if (latest.current.activeId === current) placeAt(current, true);
+      });
+    },
+    {
+      axis: 'x',
+      filterTaps: true,
+      threshold: 6,
+      pointer: { capture: false },
+      enabled: enabled && !reduceMotion,
+    }
+  );
+
+  useEffect(
+    () => () => {
+      stopPressListeners.current?.();
+      window.clearTimeout(releaseTimer.current);
+      window.clearTimeout(guardTimer.current);
+      controls.current?.stop();
+    },
+    []
+  );
+
+  const containerProps: HTMLAttributes<HTMLDivElement> = enabled
+    ? {
+        ...bind(),
+        onPointerDownCapture: handlePointerDownCapture,
+        onClickCapture: handleClickCapture,
+        style: {
+          touchAction: 'pan-y', // 竖向滚动交给浏览器，横向归手势
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+        } as CSSProperties,
+      }
+    : {};
+
+  const indicator = (
+    <motion.span
+      aria-hidden="true"
+      className="glass-indicator pointer-events-none absolute inset-y-0.5 left-0 -z-10 rounded-full"
+      style={{ x, width, scale, opacity }}
+    />
+  );
+
+  return { containerProps, indicator };
+}
