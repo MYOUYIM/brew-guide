@@ -960,4 +960,155 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
                               activeMainTab === '咖啡豆' && !isCurrentViewPinned
                                 ? 'text-neutral-800 dark:text-neutral-100'
                                 : 'text-neutral-500 dark:text-neutral-400'
-                        
+                              ? { visibility: 'hidden' as const }
+                              : {}),
+                          }}
+                          data-tab="bean-view-selector"
+                        >
+                          <span
+                            className={`relative inline-block ${
+                              activeMainTab === '咖啡豆' && !isCurrentViewPinned
+                                ? 'text-neutral-800 dark:text-neutral-100'
+                                : 'text-neutral-500 dark:text-neutral-400'
+                            }`}
+                          >
+                            {getCurrentViewLabel()}
+                          </span>
+
+                          {/* 下拉图标出现和收起时平滑调整占位 */}
+                          <motion.div
+                            className="flex items-center justify-center overflow-hidden"
+                            initial={false}
+                            animate={{
+                              width:
+                                activeMainTab === '咖啡豆' &&
+                                !isCurrentViewPinned &&
+                                availableViewsCount > 1
+                                  ? 12
+                                  : 0,
+                              marginLeft:
+                                activeMainTab === '咖啡豆' &&
+                                !isCurrentViewPinned &&
+                                availableViewsCount > 1
+                                  ? 4
+                                  : 0,
+                            }}
+                            transition={{
+                              duration: animateNavigation ? 0.35 : 0,
+                              ease: [0.25, 0.46, 0.45, 0.94],
+                            }}
+                          >
+                            <AnimatePresence mode="wait">
+                              {activeMainTab === '咖啡豆' &&
+                                !isCurrentViewPinned &&
+                                availableViewsCount > 1 && (
+                                  <motion.div
+                                    key="chevron-icon"
+                                    initial={
+                                      animateNavigation
+                                        ? { opacity: 0, scale: 0.8 }
+                                        : false
+                                    }
+                                    animate={{
+                                      opacity: 1,
+                                      scale: 1,
+                                      transition: {
+                                        duration: animateNavigation ? 0.35 : 0,
+                                        ease: [0.25, 0.46, 0.45, 0.94],
+                                        opacity: {
+                                          duration: animateNavigation
+                                            ? 0.25
+                                            : 0,
+                                          delay: animateNavigation ? 0.1 : 0,
+                                        },
+                                      },
+                                    }}
+                                    exit={{
+                                      opacity: 0,
+                                      scale: animateNavigation ? 0.8 : 1,
+                                      transition: {
+                                        duration: animateNavigation ? 0.15 : 0,
+                                        ease: [0.4, 0, 1, 1],
+                                      },
+                                    }}
+                                    className="flex h-3 w-3 shrink-0 items-center justify-center"
+                                  >
+                                    <ChevronsUpDown
+                                      size={12}
+                                      className="text-neutral-400 dark:text-neutral-600"
+                                      color="currentColor"
+                                    />
+                                  </motion.div>
+                                )}
+                            </AnimatePresence>
+                          </motion.div>
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Pinned Views */}
+                    {typedPinnedViews.map(view => (
+                      <div key={view} className="shrink-0">
+                        <TabButton
+                          isActive={
+                            activeMainTab === '咖啡豆' &&
+                            currentBeanView === view
+                          }
+                          onClick={() => handlePinnedViewClick(view)}
+                          dataTab={view}
+                          glass={glass}
+                        >
+                          {settings.simplifiedViewLabels
+                            ? SIMPLIFIED_VIEW_LABELS[view]
+                            : VIEW_LABELS[view]}
+                        </TabButton>
+                      </div>
+                    ))}
+
+                    {visibleTabs.notes && (
+                      <div className="shrink-0">
+                        <TabButton
+                          isActive={activeMainTab === '笔记'}
+                          onClick={() => handleMainTabClick('笔记')}
+                          dataTab="笔记"
+                          glass={glass}
+                        >
+                          笔记
+                        </TabButton>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 右侧渐变阴影 - 仅移动端 */}
+                  <div
+                    className={`pointer-events-none absolute top-0 right-0 bottom-0 z-10 w-6 transition-opacity duration-200 md:hidden ${
+                      showRightBorder && !glass ? 'opacity-100' : 'opacity-0'
+                    }`}
+                    style={{
+                      background:
+                        'linear-gradient(to left, var(--background), transparent)',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </React.Fragment>
+      </div>
+
+      {/* 仅当不显示替代头部内容时才显示参数栏和步骤指示器 */}
+      <div className="overflow-hidden">
+        {/* 参数栏 */}
+        <NavigationSection
+          open={
+            !showAlternativeHeader && shouldShowContent && Boolean(showParams)
+          }
+          animated={animateNavigation}
+          className="overflow-hidden"
+        >
+          <div
+            className={`bg-neutral-100 px-6 py-2 text-xs font-medium text-neutral-500 select-text md:px-6 md:py-3 dark:bg-neutral-800/40 dark:text-neutral-400 ${desktopContentTopSpacingClass}`}
+          >
+            <div className="flex items-center justify-between gap-3 md:flex-col md:items-start md:gap-6">
+              {/* 左侧：方案名称区域 - 使用省略号 */}
+              <div className="flex min-w-0 flex-1 items-center overflow-hidden md:w-full md:flex-none md:flex-col md:items-start md:gap
