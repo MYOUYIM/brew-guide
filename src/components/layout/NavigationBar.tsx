@@ -1111,4 +1111,98 @@ const NavigationBar: React.FC<NavigationBarProps> = ({
           >
             <div className="flex items-center justify-between gap-3 md:flex-col md:items-start md:gap-6">
               {/* 左侧：方案名称区域 - 使用省略号 */}
-              <div className="flex min-w-0 flex-1 items-center overflow-hidden md:w-full md:flex-none md:flex-col md:items-start md:gap
+              <div className="flex min-w-0 flex-1 items-center overflow-hidden md:w-full md:flex-none md:flex-col md:items-start md:gap-1">
+                {selectedMethod?.name && (
+                  <>
+                    {getSelectedEquipmentName() && (
+                      <span className="truncate md:text-wrap">
+                        {getSelectedEquipmentName()}
+                      </span>
+                    )}
+                    {getSelectedEquipmentName() && (
+                      <>
+                        <span className="mx-1 shrink-0 select-none md:hidden">
+                          ·
+                        </span>
+                        <span className="hidden shrink-0 text-neutral-300 select-none md:inline dark:text-neutral-700">
+                          /
+                        </span>
+                      </>
+                    )}
+                    <span className="truncate md:text-wrap">
+                      {selectedMethod?.name}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {/* 右侧：参数区域 - 固定不压缩 - 桌面端全宽显示 */}
+              {showParams && (
+                <div className="flex shrink-0 items-center md:w-full md:flex-col md:items-start md:gap-1">
+                  <div className="flex items-center space-x-1 sm:space-x-2 md:flex-col md:items-start md:space-y-2 md:space-x-0">
+                    {fields.map((field, index) => (
+                      <React.Fragment key={field.key}>
+                        {index > 0 && (
+                          <>
+                            <span className="shrink-0 select-none md:hidden">
+                              ·
+                            </span>
+                            <span className="hidden shrink-0 text-neutral-300 select-none md:inline dark:text-neutral-700">
+                              /
+                            </span>
+                          </>
+                        )}
+                        {field.key === 'grindSize' ? (
+                          <GrindSizeInput
+                            value={field.value}
+                            onChange={value =>
+                              handleParamChange(field.key, value)
+                            }
+                            className="inline-flex min-w-0"
+                            inputClassName="w-auto bg-transparent text-center text-xs outline-hidden border-b border-dashed border-neutral-300 pb-0.5 dark:border-neutral-600"
+                            autoWidth
+                          />
+                        ) : (
+                          <EditableParameter
+                            value={field.value}
+                            onChange={value =>
+                              handleParamChange(field.key, value)
+                            }
+                            unit={field.unit}
+                            prefix={field.prefix}
+                          />
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </NavigationSection>
+
+        {/* 器具分类栏 - 只在方案步骤时显示 */}
+        <NavigationSection
+          open={
+            !showAlternativeHeader &&
+            shouldShowContent &&
+            activeBrewingStep === 'method'
+          }
+          animated={animateNavigation}
+          className="mx-6 overflow-hidden md:mr-3"
+        >
+          <EquipmentBar
+            selectedEquipment={selectedEquipment}
+            customEquipments={customEquipments}
+            onEquipmentSelect={onEquipmentSelect || (() => {})}
+            onToggleManagementDrawer={handleToggleManagementDrawer}
+            settings={settings}
+            className={desktopEquipmentTopSpacingClass}
+          />
+        </NavigationSection>
+      </div>
+    </div>
+  );
+};
+
+export default NavigationBar;
