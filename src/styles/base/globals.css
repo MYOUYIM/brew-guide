@@ -990,3 +990,71 @@ body[data-scroll-locked] {
   pointer-events: none;
   background: var(--edge-top-background, var(--background));
 }
+/* ============ 放进 src/styles/base/globals.css ============ */
+
+/* ① 在现有 :root { ... } 块的末尾（--sidebar-ring 之后）加： */
+  /* 玻璃质感：明暗两套跟随现有 .dark，换主题时改这里 */
+  --glass: rgba(118, 118, 128, 0.12);
+  --glass-solid: #f5f5f5; /* 不支持模糊/开启减少透明度时的实色兜底 */
+  --glass-active: rgba(255, 255, 255, 0.95);
+  --glass-highlight: rgba(255, 255, 255, 0.7); /* 顶部边缘高光 */
+  --glass-border: rgba(0, 0, 0, 0.04);
+  --glass-shadow: rgba(0, 0, 0, 0.12);
+  --glass-blur: 16px;
+
+/* ② 在现有 .dark { ... } 块的末尾（--sidebar-ring 之后）加： */
+  --glass: rgba(118, 118, 128, 0.24);
+  --glass-solid: #262626;
+  --glass-active: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.22);
+  --glass-border: rgba(255, 255, 255, 0.06);
+  --glass-shadow: rgba(0, 0, 0, 0.4);
+
+/* ③ 整段加到文件任意位置（建议放在 .browser-edge-top 之前）： */
+.glass-surface {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 1px var(--glass-border),
+    0 2px 12px var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+}
+
+.glass-indicator {
+  background: var(--glass-active);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 1px 6px var(--glass-shadow);
+}
+
+/* 降级：不支持 backdrop-filter，或系统要求减少透明度 → 实色，无模糊 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-surface {
+    background: var(--glass-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* 切换主标签时内容淡入（仅 opacity，不加 transform，避免破坏内容里 fixed 底栏的定位）。
+   不想要可整段删除，导航本身不受影响。 */
+@media (prefers-reduced-motion: no-preference) {
+  [data-main-tab]:not(.hidden) {
+    animation: main-tab-fade-in 160ms var(--page-fade-ease) backwards;
+  }
+}
+
+@keyframes main-tab-fade-in {
+  from {
+    opacity: 0;
+  }
+}
